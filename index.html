@@ -29,7 +29,8 @@ footer b,footer a{color:#d3b67b}
 <p>Take 10 minutes of silence and solitude to digest God’s Word.</p>
 <p><small>Scripture quotations are from the ESV® Bible (The Holy Bible, English Standard Version®), © 2001 by Crossway, a publishing ministry of Good News Publishers. Used by permission. All rights reserved. <a href="https://www.esv.org">ESV.org</a></small></p>
 </footer>
-<script src="plan.js"></script>
+<script>if (self !== top) document.querySelector('header').hidden = true;</script>
+  <script src="plan.js"></script>
 <script>
 const $ = id => document.getElementById(id), keys = Object.keys(PLAN);
 const today = () => new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Chicago' }).format(new Date());
