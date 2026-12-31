@@ -1,0 +1,69 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1"><title>Sowers365</title>
+<link href="https://fonts.googleapis.com/css2?family=Crimson+Text:ital,wght@0,400;0,600;1,400&display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#f8f7f2;color:#2a3329;font:19px/1.65 'Crimson Text',Georgia,serif}
+header{background:#2a3329;padding:18px;text-align:center}header img{width:210px}
+main{max-width:640px;margin:auto;padding:24px 20px 60px}
+.date{text-align:center}.date h1{font-size:44px;margin:0;line-height:1.1}
+.refs{color:#7d8462;font-weight:600}
+nav{display:flex;gap:8px;justify-content:center;align-items:center;margin:16px 0}
+button,input{font:inherit;font-size:16px;border:1px solid #7d8462;border-radius:20px;background:#fff;color:#2a3329;padding:6px 16px;cursor:pointer}
+#listen{display:block;margin:0 auto;background:#2a3329;color:#d3b67b;border:0;padding:10px 34px}
+audio{width:100%;margin-top:12px}
+h2{border-bottom:2px solid #d3b67b;margin-top:40px}h3{font-size:19px;color:#7d8462}
+.verse-num,.chapter-num{font-size:.7em;color:#7d8462;vertical-align:super}
+.line{display:block}.indent{padding-left:1.5em}
+footer{background:#2a3329;color:#fff;padding:28px 20px;text-align:center;font-size:16px}
+footer b,footer a{color:#d3b67b}
+</style></head><body>
+<header><img src="logo.png" alt="Sowers Church"></header>
+<main>
+<div class="date"><div id="dow"></div><h1 id="day"></h1><p class="refs" id="refs"></p><p id="note"></p></div>
+<nav><button id="prev" aria-label="Previous day">‹</button><input type="date" id="pick"><button id="next" aria-label="Next day">›</button></nav>
+<button id="listen">▶ Listen</button><audio id="player" controls hidden></audio>
+<div id="text"></div>
+</main>
+<footer>
+<p><b>Daily prayer rhythms</b> (optional, but encouraged)<br>10:02 AM · Luke 10:2 &nbsp; | &nbsp; 3:20 PM · Ephesians 3:20–21</p>
+<p>Take 10 minutes of silence and solitude to digest God’s Word.</p>
+<p><small>Scripture quotations are from the ESV® Bible (The Holy Bible, English Standard Version®), © 2001 by Crossway, a publishing ministry of Good News Publishers. Used by permission. All rights reserved. <a href="https://www.esv.org">ESV.org</a></small></p>
+</footer>
+<script src="plan.js"></script>
+<script>
+const $ = id => document.getElementById(id), keys = Object.keys(PLAN);
+const today = () => new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Chicago' }).format(new Date());
+const clamp = d => d < keys[0] ? keys[0] : d > keys.at(-1) ? keys.at(-1) : d;
+const api = (q, type) => `/api/esv?q=${encodeURIComponent(q)}${type ? '&type=audio' : ''}`;
+let current, queue = [];
+async function show(d) {
+  current = d = clamp(d);
+  const date = new Date(d + 'T12:00:00'), refs = PLAN[d], t = today();
+  $('dow').textContent = date.toLocaleDateString('en-US', { weekday: 'long' });
+  $('day').textContent = date.toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
+  $('refs').textContent = refs.join('  &  ');
+  $('note').textContent = t < keys[0] ? 'Our plan begins January 4.' : t > keys.at(-1) ? 'The plan is complete. Well done!' : '';
+  $('pick').value = d; $('pick').min = keys[0]; $('pick').max = keys.at(-1);
+  $('player').pause(); $('player').hidden = true; $('text').textContent = 'Loading…';
+  const parts = await Promise.all(refs.map(async q => {
+    try {
+      const r = await fetch(api(q)); if (!r.ok) throw 0;
+      return `<h2>${q}</h2>${(await r.json()).html}`;
+    } catch {
+      return `<h2>${q}</h2><p><a href="https://www.esv.org/${encodeURIComponent(q)}/">Read on ESV.org</a></p>`;
+    }
+  }));
+  if (current === d) $('text').innerHTML = parts.join('');
+}
+function play() {
+  const q = queue.shift(); if (!q) return;
+  $('player').src = api(q, 'audio'); $('player').hidden = false; $('player').play();
+}
+$('listen').onclick = () => { queue = [...PLAN[current]]; play(); };
+$('player').onended = play;
+const step = n => { const i = keys.indexOf(current) + n; if (keys[i]) show(keys[i]); };
+$('prev').onclick = () => step(-1); $('next').onclick = () => step(1);
+$('pick').onchange = e => e.target.value && show(e.target.value);
+let seen = today(); show(seen);
+document.addEventListener('visibilitychange', () => { if (!document.hidden && today() !== seen) { seen = today(); show(seen); } });
+</script></body></html>
